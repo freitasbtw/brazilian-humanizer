@@ -127,3 +127,32 @@ test("detecta contraste 'nao e so X, e Y' na mesma frase e em duas frases", () =
     false
   );
 });
+
+test("detecta bullet-rotulo-negrito com dois-pontos fora do negrito e em listas numeradas", () => {
+  const outsideColon = [
+    "- **Velocidade**: roda mais rapido.",
+    "- **Clareza**: texto mais direto.",
+    "- **Escala**: suporta mais carga.",
+  ].join("\n");
+  assert.ok(
+    analyzeText(outsideColon).findings.some((f) => f.rule === "bullet-rotulo-negrito")
+  );
+
+  const numbered = [
+    "1. **Primeira etapa:** prepara os dados.",
+    "2. **Segunda etapa**: valida as regras.",
+    "3. **Terceira etapa:** publica o resultado.",
+  ].join("\n");
+  assert.ok(
+    analyzeText(numbered).findings.some((f) => f.rule === "bullet-rotulo-negrito")
+  );
+
+  const shortList = [
+    "1. **Primeira etapa:** prepara os dados.",
+    "2. **Segunda etapa:** valida as regras.",
+  ].join("\n");
+  assert.equal(
+    analyzeText(shortList).findings.some((f) => f.rule === "bullet-rotulo-negrito"),
+    false
+  );
+});

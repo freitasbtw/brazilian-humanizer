@@ -221,8 +221,8 @@ export function analyzeText(rawText) {
       add("media", "gerundio-vazio", lineNum, `Gerundio no fim da frase: "${m[0].trim()}"`);
     }
 
-    // Repeated bold-label bullets
-    if (/^[-*+]\s+\*\*[^*]+:\*\*/.test(trimmed)) {
+    // Repeated bold-label bullets (bulleted or numbered, colon inside or outside bold)
+    if (/^(?:[-*+]|\d+[.)])\s+\*\*[^*\n]+(?::\*\*|\*\*\s*:)/.test(trimmed)) {
       boldBulletRun++;
       if (boldBulletRun === 3) {
         add(
