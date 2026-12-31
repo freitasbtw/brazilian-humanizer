@@ -108,6 +108,52 @@ test("preserva emojis compostos com ZWJ e remove invisiveis soltos", () => {
   assert.equal(analyzeText(cleaned).counts.critica, 0);
 });
 
+test("valida campos de prosa do frontmatter e ignora metadados tecnicos", () => {
+  const slopFrontmatter = [
+    "---",
+    'title: "Exemplo de artigo"',
+    'excerpt: "Leitor local no navegador — sem backend e sem envio de arquivos."',
+    'description: "Não é apenas um editor, é uma virada de jogo crucial."',
+    'date: "2026-12-30"',
+    'slug: "exemplo-de-artigo"',
+    "---",
+    "",
+    "Corpo do texto limpo.",
+  ].join("\n");
+
+  const res = analyzeText(slopFrontmatter);
+  assert.equal(res.passed, false);
+  assert.ok(res.findings.some((f) => f.rule === "travessao" && f.line === 3));
+  assert.ok(res.findings.some((f) => f.rule === "nao-apenas-x-mas-y" && f.line === 4));
+
+  const technicalOnly = [
+    "---",
+    'title: "Exemplo de artigo"',
+    'tags: ["crucial", "ecossistema", "É importante destacar que"]',
+    'date: "2026-12-30 — 10:00"',
+    "---",
+    "",
+    "Corpo do texto limpo.",
+  ].join("\n");
+  const technical = analyzeText(technicalOnly);
+  assert.equal(technical.passed, true);
+  assert.equal(technical.findings.length, 0);
+
+  const cleanFrontmatter = [
+    "---",
+    "title: Como atualizamos o painel de cobranças",
+    "description: >",
+    "  Reduzimos o peso das imagens de 3 MB para 180 KB.",
+    'date: "2026-12-30"',
+    "---",
+    "",
+    "Corpo do texto limpo.",
+  ].join("\n");
+  const clean = analyzeText(cleanFrontmatter);
+  assert.equal(clean.passed, true);
+  assert.equal(clean.findings.length, 0);
+});
+
 test("detecta contraste 'nao e so X, e Y' na mesma frase e em duas frases", () => {
   const singleSentence = analyzeText("Não é só uma ferramenta, é uma revolução.");
   assert.equal(singleSentence.passed, false);
