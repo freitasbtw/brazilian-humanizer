@@ -127,3 +127,23 @@ test("detecta contraste 'nao e so X, e Y' na mesma frase e em duas frases", () =
     false
   );
 });
+
+test("ignora tags HTML e blocos figure na estilometria", () => {
+  const withHtml = [
+    '<figure class="text-center my-4">',
+    '  <figcaption class="small">Legenda longa com varios detalhes tecnicos</figcaption>',
+    '  <img src="assets/fluxo.svg"',
+    '       alt="Diagrama detalhado do fluxo do sistema"',
+    '       width="1280"',
+    '       height="720">',
+    "</figure>",
+    "",
+    "<div class=\"nota\">Uma frase curta.</div>",
+    "Outra frase simples.",
+  ].join("\n");
+
+  const res = analyzeText(withHtml);
+  assert.equal(res.stats.sentences, 2);
+  assert.equal(res.stats.avgWordsPerSentence, 3);
+  assert.equal(res.stats.sentenceLengthStdDev, 0);
+});

@@ -262,7 +262,11 @@ export function analyzeText(rawText) {
       const t = l.trim();
       return t && !t.startsWith("#") && !/^\|.*\|$/.test(t) && !/^[-*+]\s/.test(t);
     })
-    .join(" ");
+    .join("\n")
+    .replace(/<figure\b[\s\S]*?<\/figure>/gi, " ")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   const sentences = prose
     .split(/(?<=[.!?])\s+/)
