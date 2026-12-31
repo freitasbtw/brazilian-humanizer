@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { analyzeText, cleanInvisible } from "../scripts/check.mjs";
 
 test("detecta padroes tipicos de IA em PT-BR", () => {
@@ -126,4 +131,24 @@ test("detecta contraste 'nao e so X, e Y' na mesma frase e em duas frases", () =
     neutral.findings.some((f) => f.rule === "nao-apenas-x-mas-y"),
     false
   );
+});
+
+test("nao executa CLI quando importado por outro arquivo chamado check.mjs", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "br-humanizer-"));
+  const callerPath = path.join(tempDir, "check.mjs");
+  const targetUrl = pathToFileURL(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/check.mjs")
+  ).href;
+
+  try {
+    fs.writeFileSync(
+      callerPath,
+      `import { analyzeText } from ${JSON.stringify(targetUrl)};\nconsole.log(analyzeText("Texto simples.").passed);\n`,
+      "utf8"
+    );
+    const out = execFileSync(process.execPath, [callerPath], { encoding: "utf8" }).trim();
+    assert.equal(out, "true");
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });

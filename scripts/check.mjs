@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Preserva ZWJ (\u200D) quando une sequências de emoji compostas (ex.: 👩‍💻, 🏳️‍🌈),
 // mas continua detectando e removendo ZWJ solto e outros caracteres invisíveis.
@@ -361,8 +363,8 @@ function main() {
 }
 
 const isMain =
-  process.argv[1] &&
-  import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop());
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
   main();
