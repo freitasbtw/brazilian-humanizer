@@ -82,10 +82,56 @@ const SMALL_PT_WORDS = new Set([
   "e", "ou", "mas", "que", "se", "ao", "aos", "à", "às",
 ]);
 
+const FRONTMATTER_PROSE_KEYS = new Set(["title", "excerpt", "description", "subtitle"]);
+
+function stripYamlQuotes(value) {
+  if (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
+
+function frontmatterProseLines(frontmatter) {
+  const out = [];
+  let blockIndent = null;
+  for (const line of frontmatter.split(/\r?\n/)) {
+    const indent = line.match(/^\s*/)[0].length;
+    if (blockIndent !== null) {
+      if (!line.trim()) {
+        out.push("");
+        continue;
+      }
+      if (indent > blockIndent) {
+        out.push(line.trim());
+        continue;
+      }
+      blockIndent = null;
+    }
+    const match = line.match(/^(\s*)([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
+    if (!match || !FRONTMATTER_PROSE_KEYS.has(match[2].toLowerCase())) {
+      out.push("");
+      continue;
+    }
+    const value = match[3].trim();
+    if (/^[|>][+-]?$/.test(value)) {
+      blockIndent = indent;
+      out.push("");
+    } else {
+      out.push(stripYamlQuotes(value));
+    }
+  }
+  return out;
+}
+
 function stripCodeAndFrontmatter(text) {
-  let out = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, (m) =>
-    "\n".repeat(m.split(/\r?\n/).length - 1)
-  );
+  let out = text.replace(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/, (m, frontmatter) => {
+    const kept = ["", ...frontmatterProseLines(frontmatter), ""];
+    return kept.join("\n") + (m.endsWith("\n") ? "\n" : "");
+  });
   // Preserve line numbers when masking fenced code blocks
   out = out.replace(/```[\s\S]*?```/g, (block) =>
     block
